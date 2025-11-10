@@ -10,6 +10,7 @@ from app.application.check_updates import run_for_user
 from app.config.env import AppConfig, load_config
 from app.infrastructure.http.graphql_tumar import TumarProvider
 from app.infrastructure.notify.telegram import TelegramNotifier
+from app.infrastructure.notify.telegram_polling import TelegramHealthcheckPoller
 from app.infrastructure.persistence.sqlite_repo import SQLiteRepo
 from app.schedule.schedule import Schedule
 
@@ -43,11 +44,10 @@ async def _run_loop(cfg: AppConfig, usernames: Sequence[str], schedule_path: str
             if not sched.is_open(now):
                 delay = sched.seconds_until_next_open(now)
                 sleep_s = delay if delay > 0 else 60
-                print(f"[scheduler] closed — sleep {sleep_s}s until next window")
+                print(f"[scheduler] closed — sleep {sleep_s}s")
                 await asyncio.sleep(sleep_s)
                 continue
 
-            sent = 0
             for username in usernames:
                 try:
                     did_send = await run_for_user(
@@ -57,22 +57,34 @@ async def _run_loop(cfg: AppConfig, usernames: Sequence[str], schedule_path: str
                         repo=repo,
                         notifier=notifier,
                     )
-                    if did_send:
-                        sent += 1
                     print(f"{username}: {'NOTIFIED' if did_send else 'no changes'}")
                 except Exception as e:
                     print(f"{username}: ERROR {e}", file=sys.stderr)
 
-            print(f"[scheduler] pass done, notifications sent: {sent}; sleep {poll_every_sec}s")
+            print(f"[scheduler] pass done; sleep {poll_every_sec}s")
             await asyncio.sleep(poll_every_sec)
     finally:
         await provider.aclose()
         await notifier.aclose()
 
 
+async def _run_all(cfg: AppConfig, usernames: Sequence[str], schedule_path: str, poll_every_sec: int) -> None:
+    poller = TelegramHealthcheckPoller(
+        bot_token=cfg.tg_bot_token,
+        chat_id=cfg.tg_chat_id,
+        long_poll_timeout=50,
+    )
+    try:
+        await asyncio.gather(
+            _run_loop(cfg, usernames, schedule_path, poll_every_sec),
+            poller.run(),
+        )
+    finally:
+        await poller.aclose()
+
+
 def main() -> None:
     cfg = load_config()
-
     cli_usernames = sys.argv[1:]
     usernames = cli_usernames or getattr(cfg, "tumar_users", None) or getattr(cfg, "tumar_one_users", [])
     if not usernames:
@@ -83,7 +95,7 @@ def main() -> None:
     poll_every_sec = int(os.getenv("POLL_EVERY_SEC", "7200"))
 
     try:
-        asyncio.run(_run_loop(cfg, usernames, schedule_path, poll_every_sec))
+        asyncio.run(_run_all(cfg, usernames, schedule_path, poll_every_sec))
     except KeyboardInterrupt:
         print("\nInterrupted.")
 
