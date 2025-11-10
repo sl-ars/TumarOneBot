@@ -98,13 +98,21 @@ def _changed_report_block(username: str, old: Report, new: Report) -> str:
     lines.append(f"🕒 {_fmt_ts(new.created_at)}")
     lines.append(f"🐞 {_esc(new.vulnerability.name)} \\(id\\={_fmt_num(new.vulnerability.id)}\\)")
 
+    seriousness_line = f"⚖️ {_sev_text(old.seriousness)}"
     if old.seriousness != new.seriousness:
-        lines.append(f"⚖️ {_sev_text(old.seriousness)} → {_sev_text(new.seriousness)}")
+        seriousness_line += f" → {_sev_text(new.seriousness)}"
+    lines.append(seriousness_line)
+
+    status_line = f"🏷 {_esc(old.status)}"
     if old.status != new.status:
-        lines.append(f"🏷 {_esc(old.status)} → {_esc(new.status)}")
+        status_line += f" → {_esc(new.status)}"
+    lines.append(status_line)
+
+    point_line = f"🧮 {_fmt_num(old.point)}"
     if old.point != new.point:
         delta = new.point - old.point
-        lines.append(f"🧮 {_fmt_num(old.point)} → {_fmt_num(new.point)}  \\({_fmt_delta(delta)}\\)")
+        point_line += f" → {_fmt_num(new.point)}  \\({_fmt_delta(delta)}\\)"
+    lines.append(point_line)
 
     return "\n".join(lines)
 
