@@ -1,0 +1,10 @@
+services:
+  bot:
+    build: .
+    image: tumarbot:latest
+    container_name: tumarbot
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./state:/bot/state
+      - ./schedule.toml:/bot/schedule.toml:ro

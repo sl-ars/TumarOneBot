@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+
+[project]
+name = "tumaronebot"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.12"
+dependencies = [
+    "environs>=14.5.0",
+    "fake-useragent>=2.2.0",
+    "httpx[http2]>=0.28.1",
+]
+
+[project.scripts]
+tumarbot = "app.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/app"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "src/app",
+  "pyproject.toml",
+  "README.md",
+  "LICENSE*",
+]
