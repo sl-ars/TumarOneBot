@@ -187,23 +187,16 @@ uv run python -m app.main
 
 ## Docker
 
-Build:
+Run
 
 ```bash
-docker build -t tumarbot:latest .
+docker compose up -d
 ```
 
-Run:
+See logs
 
 ```bash
-docker run --rm \
-  -e TG_BOT_TOKEN=123456:ABCD... \
-  -e TG_CHAT_ID=123456789 \
-  -e TUMAR_ONE_USERS=TestUser,anotheruser \
-  -e SCHEDULE_PATH=/bot/schedule.toml \
-  -e POLL_EVERY_SEC=7200 \
-  -v "$PWD/state":/bot/state \
-  tumarbot:latest
+docker compose logs -f
 ```
 
 * The image sets `PYTHONPATH=/bot/src` and runs `python -m app.main`.
